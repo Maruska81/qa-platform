@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>QA Ticket Scoring · Support Quality Pro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+  </script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f0f4f8 0%, #e9eef3 100%);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      color: #1e293b;
+    }
+
+    .platform {
+      max-width: 1400px;
+      width: 100%;
+      background: white;
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      padding: 1.75rem 2rem 1rem;
+      border-bottom: 1px solid #e9eef3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      background: white;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .logo-icon {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: white;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: 0 8px 18px rgba(5, 150, 105, 0.3);
+    }
+
+    .logo-text {
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: -0.3px;
+      color: #0f172a;
+    }
+    .logo-text span {
+      background: linear-gradient(135deg, #059669, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tab-navigation {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 100px;
+      padding: 0.35rem;
+      gap: 0.2rem;
+    }
+
+    .tab-btn {
+      padding: 0.7rem 1.8rem;
+      border-radius: 100px;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .tab-btn i {
+      font-size: 0.9rem;
+    }
+
+    .tab-btn.active {
+      background: white;
+      color: #059669;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      font-weight: 700;
+    }
+
+    .panel {
+      display: none;
+      padding: 1.8rem 2rem 2.2rem;
+      animation: fade 0.25s ease;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0.3;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* New Evaluation button */
+    .new-eval-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .new-eval-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .btn-new-eval {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: white;
+      border: none;
+      padding: 0.8rem 1.8rem;
+      border-radius: 3rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 6px 20px rgba(5, 150, 105, 0.3);
+    }
+
+    .btn-new-eval:hover {
+      background: linear-gradient(135deg, #047857, #059669);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(5, 150, 105, 0.4);
+    }
+
+    .btn-new-eval i {
+      font-size: 1rem;
+    }
+
+    .ticket-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1.2rem;
+      background: #f8fafc;
+      padding: 1.4rem 1.5rem;
+      border-radius: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid #e2e8f0;
+    }
+
+    .meta-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .meta-field label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .meta-field input,
+    .meta-field select {
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 0.8rem;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #0f172a;
+      outline: none;
+      transition: 0.15s;
+    }
+
+    .meta-field input:focus,
+    .meta-field select:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .criteria-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+      margin: 1.8rem 0 2rem;
+    }
+
+    .criterion-card {
+      background: #ffffff;
+      border: 1px solid #e9eef3;
+      border-radius: 1.5rem;
+      padding: 1.5rem 1.5rem 1.2rem;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    .criterion-card:hover {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .criterion-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .criterion-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .weight-badge {
+      background: #ecfdf5;
+      color: #065f46;
+      font-weight: 700;
+      padding: 0.3rem 0.9rem;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      margin-left: 0.3rem;
+    }
+
+    .description {
+      color: #475569;
+      font-size: 0.9rem;
+      margin-top: 0.15rem;
+      max-width: 700px;
+    }
+
+    .comment-area {
+      margin-top: 0.8rem;
+    }
+
+    .comment-area textarea {
+      width: 100%;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.8rem;
+      padding: 0.7rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      resize: vertical;
+      min-height: 60px;
+      background: #fafbfc;
+      transition: 0.15s;
+    }
+
+    .comment-area textarea:focus {
+      border-color: #10b981;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08);
+    }
+
+    .score-badge {
+      background: #f1f5f9;
+      border-radius: 2rem;
+      padding: 0.4rem 1.2rem;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: all 0.3s;
+    }
+
+    .score-badge.low {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .score-badge.mid-low {
+      background: #fed7aa;
+      color: #9a3412;
+    }
+    .score-badge.mid {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .score-badge.mid-high {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .score-badge.high {
+      background: #a7f3d0;
+      color: #064e3b;
+    }
+
+    .rating-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+    }
+
+    .radio-pill {
+      position: relative;
+    }
+
+    .radio-pill input {
+      position: absolute;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .radio-pill label {
+      display: inline-block;
+      padding: 0.5rem 1.1rem;
+      border-radius: 2.5rem;
+      background: #f1f5f9;
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+
+    .radio-pill input:checked+label {
+      background: #10b981;
+      color: white;
+      border-color: #059669;
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .radio-pill label:hover {
+      background: #e2e8f0;
+    }
+    .radio-pill input:checked+label:hover {
+      background: #059669;
+    }
+
+    .overall-score-box {
+      background: linear-gradient(105deg, #022c22 0%, #064e3b 100%);
+      border-radius: 1.8rem;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      color: white;
+      margin: 2rem 0 1rem;
+    }
+
+    .final-score {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      transition: color 0.4s;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.75rem 1.8rem;
+      border-radius: 3rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      transition: 0.2s;
+      border: none;
+    }
+
+    .btn-primary {
+      background: white;
+      color: #064e3b;
+    }
+    .btn-primary:hover {
+      background: #d1fae5;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      color: white;
+    }
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-sm {
+      padding: 0.5rem 1.2rem;
+      font-size: 0.8rem;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      background: #f8fafc;
+      padding: 1rem 1.3rem;
+      border-radius: 1.2rem;
+    }
+
+    .filter-bar select,
+    .filter-bar input {
+      padding: 0.6rem 1rem;
+      border-radius: 2rem;
+      border: 1px solid #d1d5db;
+      font-weight: 500;
+      background: white;
+      font-size: 0.9rem;
+    }
+
+    .stats-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border-radius: 1.2rem;
+      padding: 1.3rem 1.5rem;
+      border: 1px solid #e9eef3;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .period-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+
+    .avg-score {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #064e3b;
+    }
+
+    .chart-container {
+      background: white;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      border: 1px solid #e9eef3;
+      position: relative;
+      height: 350px;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+    .history-table th {
+      background: #f1f5f9;
+      padding: 0.8rem;
+      text-align: left;
+      font-weight: 600;
+      border-radius: 0.5rem 0.5rem 0 0;
+    }
+    .history-table td {
+      padding: 0.7rem 0.8rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .edit-icon {
+      cursor: pointer;
+      color: #2563eb;
+      margin-right: 10px;
+    }
+    .delete-icon {
+      cursor: pointer;
+      color: #dc2626;
+    }
+    .edit-icon:hover,
+    .delete-icon:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="platform">
+    <div class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-shield-check"></i></div>
+        <div class="logo-text">Quali<span>Check Pro</span></div>
+      </div>
+      <div class="tab-navigation">
+        <button class="tab-btn active" id="tabScoringBtn"><i class="fas fa-pen-to-square"></i> Evaluation</button>
+        <button class="tab-btn" id="tabDashboardBtn"><i class="fas fa-chart-line"></i> Dashboard</button>
+        <button class="tab-btn" id="tabHistoryBtn"><i class="fas fa-clock-rotate-left"></i> History</button>
+      </div>
+    </div>
+
+    <!-- Scoring Panel -->
+    <div class="panel active" id="scoringPanel">
+      <div class="new-eval-header">
+        <h2><i class="fas fa-clipboard-check" style="color:#10b981;"></i> Quality Evaluation</h2>
+        <button class="btn-new-eval" id="newEvaluationBtn">
+          <i class="fas fa-plus-circle"></i> New Evaluation
+        </button>
+      </div>
+
+      <div class="ticket-meta">
+        <div class="meta-field">
+          <label>Ticket Number</label>
+          <input type="text" id="ticketNumber" placeholder="TKT-4821" value="TKT-8932">
+        </div>
+        <div class="meta-field">
+          <label>Agent</label>
+          <input type="text" id="agentName" placeholder="Agent name" value="Emma Rodriguez">
+        </div>
+        <div class="meta-field">
+          <label>Evaluator</label>
+          <input type="text" id="evaluator" placeholder="Your name" value="Alex Morgan">
+        </div>
+        <div class="meta-field">
+          <label>Date</label>
+          <input type="date" id="evalDate">
+        </div>
+        <div class="meta-field">
+          <label>Category</label>
+          <select id="evalCategory">
+            <option value="CLM">CLM</option>
+            <option value="Canvas">Canvas</option>
+            <option value="SuSy">SuSy</option>
+            <option value="Full Fabric">Full Fabric</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="criteria-grid" id="criteriaContainer"></div>
+
+      <div class="overall-score-box">
+        <div style="display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;">
+          <span style="font-weight: 500; opacity: 0.9;">Overall Score</span>
+          <span class="final-score" id="overallDisplay">0%</span>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-outline btn-sm" id="exportPdfBtn"><i class="fas fa-file-pdf"></i> PDF</button>
+          <button class="btn btn-outline btn-sm" id="exportExcelSingleBtn"><i class="fas fa-file-excel"></i> Excel</button>
+          <button class="btn btn-primary" id="saveEvaluationBtn"><i class="fas fa-save"></i> Save</button>
+        </div>
+      </div>
+      <div id="savedMessage" style="color:#059669; font-weight:500; margin-top:0.5rem;"></div>
+    </div>
+
+    <!-- Dashboard Panel -->
+    <div class="panel" id="dashboardPanel">
+      <div class="filter-bar">
+        <label><strong>Agent:</strong></label>
+        <select id="dashboardAgentSelect"><option value="">All agents</option></select>
+        <label><strong>Category:</strong></label>
+        <select id="dashboardCategorySelect">
+          <option value="">All categories</option>
+          <option value="CLM">CLM</option>
+          <option value="Canvas">Canvas</option>
+          <option value="SuSy">SuSy</option>
+          <option value="Full Fabric">Full Fabric</option>
+        </select>
+        <label><strong>From:</strong></label>
+        <input type="date" id="dateFrom">
+        <label><strong>To:</strong></label>
+        <input type="date" id="dateTo">
+        <button class="btn btn-primary btn-sm" id="applyFiltersBtn" style="background:#10b981; color:white;"><i class="fas fa-filter"></i> Apply</button>
+      </div>
+      <div class="stats-cards">
+        <div class="stat-card"><div class="period-label">📅 Monthly Avg</div><div class="avg-score" id="monthlyAvg">—</div></div>
+        <div class="stat-card"><div class="period-label">📊 Quarterly Avg</div><div class="avg-score" id="quarterlyAvg">—</div></div>
+        <div class="stat-card"><div class="period-label">📆 Yearly Avg</div><div class="avg-score" id="yearlyAvg">—</div></div>
+        <div class="stat-card"><div class="period-label">📋 Total Evaluations</div><div class="avg-score" id="totalEvals">0</div></div>
+      </div>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <button class="btn btn-primary" id="exportExcelAllBtn" style="background:#059669; color:white;"><i class="fas fa-download"></i> Export All Data (Excel)</button>
+    </div>
+
+    <!-- History Panel -->
+    <div class="panel" id="historyPanel">
+      <h3 style="margin-bottom: 1rem;">📜 Evaluation History</h3>
+      <div style="overflow-x: auto;">
+        <table class="history-table" id="historyTable">
+          <thead><tr><th>Date</th><th>Ticket</th><th>Agent</th><th>Evaluator</th><th>Category</th><th>Score</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // Criteria definition
+      const criteria = [
+        { id: 'tech', name: 'Technical Proficiency', weight: 40,
+          description: 'Deep-dive diagnostics, root cause identified?' },
+        { id: 'doc', name: 'Documentation & KB', weight: 25,
+          description: 'Steps detailed, KB updated if unique solution?' },
+        { id: 'comm', name: 'Communication & Soft Skills', weight: 15,
+          description: 'Complex jargon translated for user?' },
+        { id: 'process', name: 'Process & Compliance', weight: 10,
+          description: 'Escalation workflows, security protocols?' },
+        { id: 'resolution', name: 'Resolution Accuracy', weight: 10,
+          description: 'Resolved on first attempt, minimal bounce-back?' }
+      ];
+
+      const ratingLevels = [
+        { label: 'Not fulfilled', value: 0.0 },
+        { label: 'Partially fulfilled', value: 0.25 },
+        { label: 'Satisfactory', value: 0.5 },
+        { label: 'Mostly fulfilled', value: 0.75 },
+        { label: 'Fully fulfilled', value: 1.0 }
+      ];
+
+      // Default empty state
+      function getDefaultScores() {
+        return {
+          tech: 0.75,
+          doc: 0.5,
+          comm: 1.0,
+          process: 0.75,
+          resolution: 0.5
+        };
+      }
+
+      function getDefaultComments() {
+        return {
+          tech: '',
+          doc: '',
+          comm: '',
+          process: '',
+          resolution: ''
+        };
+      }
+
+      // State
+      let currentScores = getDefaultScores();
+      let currentComments = getDefaultComments();
+      let editingId = null;
+
+      // Load from localStorage
+      let evaluations = JSON.parse(localStorage.getItem('qa_evaluations') || '[]');
+      let chartInstance = null;
+
+      // Set today's date
+      document.getElementById('evalDate').value = new Date().toISOString().slice(0, 10);
+
+      // Score color classes
+      function getScoreClass(val) {
+        if (val <= 0.25) return 'low';
+        if (val <= 0.4) return 'mid-low';
+        if (val <= 0.6) return 'mid';
+        if (val <= 0.8) return 'mid-high';
+        return 'high';
+      }
+
+      // Render criteria cards
+      function renderCriteria() {
+        const container = document.getElementById('criteriaContainer');
+        container.innerHTML = '';
+
+        criteria.forEach(c => {
+          const val = currentScores[c.id] ?? 0.5;
+          const card = document.createElement('div');
+          card.className = 'criterion-card';
+          card.innerHTML = `
+            <div class="criterion-header">
+              <div>
+                <div class="criterion-title">
+                  <i class="fas fa-circle-check" style="color:#10b981;"></i> ${c.name}
+                  <span class="weight-badge">${c.weight}%</span>
+                </div>
+                <div class="description">${c.description}</div>
+              </div>
+              <div class="score-badge ${getScoreClass(val)}" id="scoreDisplay-${c.id}">
+                <i class="fas fa-percent"></i> ${Math.round(val * 100)}%
+              </div>
+            </div>
+            <div class="rating-options" data-criterion="${c.id}">
+              ${ratingLevels.map((level, idx) => `
+                <div class="radio-pill">
+                  <input type="radio" name="${c.id}" value="${level.value}" id="${c.id}_${idx}" ${Math.abs(level.value - val) < 0.001 ? 'checked' : ''}>
+                  <label for="${c.id}_${idx}">${level.label}</label>
+                </div>
+              `).join('')}
+            </div>
+            <div class="comment-area">
+              <textarea placeholder="Evaluator comment for ${c.name}..." id="comment-${c.id}">${currentComments[c.id] || ''}</textarea>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        // Attach event listeners
+        document.querySelectorAll('.rating-options input[type="radio"]').forEach(radio => {
+          radio.addEventListener('change', function(e) {
+            const criterionId = this.name;
+            const newValue = parseFloat(this.value);
+            if (!isNaN(newValue)) {
+              currentScores[criterionId] = newValue;
+              updateCriterionDisplay(criterionId, newValue);
+              updateOverall();
+            }
+          });
+        });
+
+        document.querySelectorAll('.comment-area textarea').forEach(textarea => {
+          textarea.addEventListener('input', function(e) {
+            const criterionId = this.id.replace('comment-', '');
+            currentComments[criterionId] = this.value;
+          });
+        });
+
+        updateOverall();
+      }
+
+      function updateCriterionDisplay(criterionId, value) {
+        const display = document.getElementById(`scoreDisplay-${criterionId}`);
+        if (display) {
+          display.innerHTML = `<i class="fas fa-percent"></i> ${Math.round(value * 100)}%`;
+          display.className = 'score-badge ' + getScoreClass(value);
+        }
+      }
+
+      function calculateOverall() {
+        let total = 0;
+        criteria.forEach(c => {
+          const score = currentScores[c.id] ?? 0;
+          total += (score * c.weight) / 100;
+        });
+        return Math.round(total * 100);
+      }
+
+      function updateOverall() {
+        const overall = calculateOverall();
+        const display = document.getElementById('overallDisplay');
+        if (display) {
+          display.textContent = overall + '%';
+          // Color based on score
+          if (overall <= 40) display.style.color = '#fca5a5';
+          else if (overall <= 65) display.style.color = '#fdba74';
+          else if (overall <= 80) display.style.color = '#fde047';
+          else display.style.color = '#6ee7b7';
+        }
+      }
+
+      // Save evaluation
+      function saveEvaluation() {
+        const ticketNumber = document.getElementById('ticketNumber').value.trim() || 'TKT-unknown';
+        const agent = document.getElementById('agentName').value.trim() || 'Unknown Agent';
+        const evaluator = document.getElementById('evaluator').value.trim() || 'Evaluator';
+        const date = document.getElementById('evalDate').value || new Date().toISOString().slice(0, 10);
+        const category = document.getElementById('evalCategory').value;
+        const overall = calculateOverall();
+
+        const evaluationEntry = {
+          id: editingId || Date.now(),
+          ticket: ticketNumber,
+          agent: agent,
+          evaluator: evaluator,
+          date: date,
+          category: category,
+          scores: { ...currentScores },
+          comments: { ...currentComments },
+          overall: overall
+        };
+
+        if (editingId) {
+          // Update existing
+          const index = evaluations.findIndex(e => e.id === editingId);
+          if (index > -1) {
+            evaluations[index] = evaluationEntry;
+          }
+          editingId = null;
+        } else {
+          // Add new
+          evaluations.push(evaluationEntry);
+        }
+
+        // Save to localStorage
+        localStorage.setItem('qa_evaluations', JSON.stringify(evaluations));
+
+        // Show success message
+        const msgEl = document.getElementById('savedMessage');
+        msgEl.textContent = '✓ Evaluation saved successfully!';
+        setTimeout(() => { msgEl.textContent = ''; }, 3000);
+
+        // Refresh all views
+        refreshAll();
+      }
+
+      // Reset form to empty/default state
+      function resetForm() {
+        currentScores = getDefaultScores();
+        currentComments = getDefaultComments();
+        editingId = null;
+
+        // Clear all fields
+        document.getElementById('ticketNumber').value = '';
+        document.getElementById('agentName').value = '';
+        document.getElementById('evaluator').value = '';
+        document.getElementById('evalDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('evalCategory').value = 'CLM';
+
+        // Clear success message
+        document.getElementById('savedMessage').textContent = '';
+
+        // Re-render criteria with default values
+        renderCriteria();
+      }
+
+      // Edit evaluation
+      function editEvaluation(id) {
+        const evaluation = evaluations.find(e => e.id === id);
+        if (!evaluation) return;
+
+        editingId = evaluation.id;
+        document.getElementById('ticketNumber').value = evaluation.ticket;
+        document.getElementById('agentName').value = evaluation.agent;
+        document.getElementById('evaluator').value = evaluation.evaluator;
+        document.getElementById('evalDate').value = evaluation.date;
+        document.getElementById('evalCategory').value = evaluation.category || 'CLM';
+        currentScores = { ...evaluation.scores };
+        currentComments = { ...evaluation.comments };
+
+        switchTab('scoringPanel');
+        renderCriteria();
+      }
+
+      // Delete evaluation
+      function deleteEvaluation(id) {
+        if (!confirm('Are you sure you want to delete this evaluation?')) return;
+        evaluations = evaluations.filter(e => e.id !== id);
+        localStorage.setItem('qa_evaluations', JSON.stringify(evaluations));
+        refreshAll();
+      }
+
+      // Get filtered evaluations
+      function getFilteredEvaluations() {
+        const agentFilter = document.getElementById('dashboardAgentSelect')?.value || '';
+        const categoryFilter = document.getElementById('dashboardCategorySelect')?.value || '';
+        const dateFrom = document.getElementById('dateFrom')?.value || '';
+        const dateTo = document.getElementById('dateTo')?.value || '';
+
+        return evaluations.filter(e => {
+          if (agentFilter && e.agent !== agentFilter) return false;
+          if (categoryFilter && e.category !== categoryFilter) return false;
+          if (dateFrom && e.date < dateFrom) return false;
+          if (dateTo && e.date > dateTo) return false;
+          return true;
+        });
+      }
+
+      // Compute averages
+      function computeAverages(filteredList) {
+        if (filteredList.length === 0) {
+          return { monthly: null, quarterly: null, yearly: null, total: 0 };
+        }
+
+        const now = new Date();
+        const currentMonth = now.getMonth();
+        const currentYear = now.getFullYear();
+        const currentQuarter = Math.floor(currentMonth / 3);
+
+        let monthlyScores = [],
+          quarterlyScores = [],
+          yearlyScores = [];
+
+        filteredList.forEach(ev => {
+          const evDate = new Date(ev.date);
+          if (isNaN(evDate)) return;
+
+          const evYear = evDate.getFullYear();
+          const evMonth = evDate.getMonth();
+          const evQuarter = Math.floor(evMonth / 3);
+
+          if (evYear === currentYear && evMonth === currentMonth) {
+            monthlyScores.push(ev.overall);
+          }
+          if (evYear === currentYear && evQuarter === currentQuarter) {
+            quarterlyScores.push(ev.overall);
+          }
+          if (evYear === currentYear) {
+            yearlyScores.push(ev.overall);
+          }
+        });
+
+        const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+
+        return {
+          monthly: avg(monthlyScores),
+          quarterly: avg(quarterlyScores),
+          yearly: avg(yearlyScores),
+          total: filteredList.length
+        };
+      }
+
+      // Draw trend chart
+      function drawTrendChart(data) {
+        const ctx = document.getElementById('trendChart')?.getContext('2d');
+        if (!ctx) return;
+
+        if (chartInstance) {
+          chartInstance.destroy();
+        }
+
+        const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date));
+        const labels = sorted.map(e => e.date);
+        const scores = sorted.map(e => e.overall);
+
+        chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Quality Score Trend',
+              data: scores,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: '#059669',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+              }
+            },
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                ticks: {
+                  callback: function(value) {
+                    return value + '%';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Update dashboard
+      function updateDashboard() {
+        const filtered = getFilteredEvaluations();
+        const averages = computeAverages(filtered);
+
+        document.getElementById('monthlyAvg').textContent = averages.monthly !== null ? averages.monthly +
+          '%' : '—';
+        document.getElementById('quarterlyAvg').textContent = averages.quarterly !== null ? averages.quarterly +
+          '%' : '—';
+        document.getElementById('yearlyAvg').textContent = averages.yearly !== null ? averages.yearly + '%' : '—';
+        document.getElementById('totalEvals').textContent = averages.total;
+
+        drawTrendChart(filtered);
+      }
+
+      // Render history table
+      function renderHistory() {
+        const tbody = document.querySelector('#historyTable tbody');
+        if (!tbody) return;
+
+        if (evaluations.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" style="text-align:center; padding:2rem; color:#94a3b8;">No evaluations yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = evaluations
+          .sort((a, b) => new Date(b.date) - new Date(a.date))
+          .map(e => `
+            <tr>
+              <td>${e.date}</td>
+              <td><strong>${e.ticket}</strong></td>
+              <td>${e.agent}</td>
+              <td>${e.evaluator}</td>
+              <td><span style="background:#f1f5f9; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.8rem;">${e.category || 'N/A'}</span></td>
+              <td><strong style="color:${e.overall >= 80 ? '#059669' : e.overall >= 60 ? '#d97706' : '#dc2626'}">${e.overall}%</strong></td>
+              <td>
+                <i class="fas fa-edit edit-icon" onclick="window.qaEdit(${e.id})" title="Edit"></i>
+                <i class="fas fa-trash delete-icon" onclick="window.qaDelete(${e.id})" title="Delete"></i>
+              </td>
+            </tr>
+          `).join('');
+      }
+
+      // Populate dropdowns
+      function populateDropdowns() {
+        const agentSelect = document.getElementById('dashboardAgentSelect');
+        if (!agentSelect) return;
+
+        const agents = [...new Set(evaluations.map(e => e.agent))].sort();
+        const currentValue = agentSelect.value;
+        agentSelect.innerHTML = '<option value="">All agents</option>';
+        agents.forEach(agent => {
+          const option = document.createElement('option');
+          option.value = agent;
+          option.textContent = agent;
+          agentSelect.appendChild(option);
+        });
+        agentSelect.value = currentValue || '';
+      }
+
+      // Export functions
+      function exportSingleExcel() {
+        const entry = {
+          Ticket: document.getElementById('ticketNumber').value,
+          Agent: document.getElementById('agentName').value,
+          Evaluator: document.getElementById('evaluator').value,
+          Date: document.getElementById('evalDate').value,
+          Category: document.getElementById('evalCategory').value,
+        };
+
+        criteria.forEach(c => {
+          entry[c.name] = Math.round((currentScores[c.id] || 0) * 100) + '%';
+          entry[c.name + ' Comment'] = currentComments[c.id] || '';
+        });
+
+        entry['Overall Score'] = calculateOverall() + '%';
+
+        const ws = XLSX.utils.json_to_sheet([entry]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Evaluation");
+        XLSX.writeFile(wb,
+          `evaluation_${entry.Ticket}_${entry.Agent.replace(/\s+/g, '_')}.xlsx`);
+      }
+
+      function exportAllExcel() {
+        const filtered = getFilteredEvaluations();
+        const data = filtered.map(e => {
+          const row = {
+            Date: e.date,
+            Ticket: e.ticket,
+            Agent: e.agent,
+            Evaluator: e.evaluator,
+            Category: e.category || '',
+          };
+          criteria.forEach(c => {
+            row[c.name] = Math.round((e.scores[c.id] || 0) * 100) + '%';
+            row[c.name + ' Comment'] = e.comments[c.id] || '';
+          });
+          row['Overall Score'] = e.overall + '%';
+          return row;
+        });
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "All Evaluations");
+        const timestamp = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `qa_evaluations_export_${timestamp}.xlsx`);
+      }
+
+      function exportPDF() {
+        const overall = calculateOverall();
+        const ticketNum = document.getElementById('ticketNumber').value;
+        const agentName = document.getElementById('agentName').value;
+        const evaluatorName = document.getElementById('evaluator').value;
+        const evalDate = document.getElementById('evalDate').value;
+        const category = document.getElementById('evalCategory').value;
+
+        const criteriaHTML = criteria.map(c => {
+          const score = Math.round((currentScores[c.id] || 0) * 100);
+          const comment = currentComments[c.id] || 'No comment';
+          return `
+            <tr>
+              <td style="padding:10px; border:1px solid #ddd;"><strong>${c.name} (${c.weight}%)</strong><br><small>${c.description}</small></td>
+              <td style="padding:10px; border:1px solid #ddd; text-align:center; font-weight:bold; color:${score >= 80 ? '#059669' : score >= 60 ? '#d97706' : '#dc2626'}">${score}%</td>
+              <td style="padding:10px; border:1px solid #ddd;"><em>${comment}</em></td>
+            </tr>
+          `;
+        }).join('');
+
+        const content = `
+          <!DOCTYPE html>
+          <html>
+          <head><title>QA Evaluation - ${ticketNum}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+            h1 { color: #059669; }
+            .header { background: #f9fafb; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+            th { background: #f1f5f9; padding: 10px; text-align: left; }
+            .overall { font-size: 48px; font-weight: bold; color: ${overall >= 80 ? '#059669' : overall >= 60 ? '#d97706' : '#dc2626'}; }
+          </style>
+          </head>
+          <body>
+            <h1>📋 QA Evaluation Report</h1>
+            <div class="header">
+              <p><strong>Ticket:</strong> ${ticketNum}</p>
+              <p><strong>Agent:</strong> ${agentName}</p>
+              <p><strong>Evaluator:</strong> ${evaluatorName}</p>
+              <p><strong>Date:</strong> ${evalDate}</p>
+              <p><strong>Category:</strong> ${category}</p>
+            </div>
+            <h2>Overall Score: <span class="overall">${overall}%</span></h2>
+            <table>
+              <thead><tr><th>Criterion</th><th>Score</th><th>Comment</th></tr></thead>
+              <tbody>${criteriaHTML}</tbody>
+            </table>
+            <p style="color:#94a3b8; font-size:12px;">Generated by QualiCheck Pro on ${new Date().toLocaleDateString()}</p>
+          </body>
+          </html>
+        `;
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(content);
+        printWindow.document.close();
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      }
+
+      // Switch tabs
+      function switchTab(tabId) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+        document.getElementById(tabId).classList.add('active');
+
+        if (tabId === 'scoringPanel') {
+          document.getElementById('tabScoringBtn').classList.add('active');
+        } else if (tabId === 'dashboardPanel') {
+          document.getElementById('tabDashboardBtn').classList.add('active');
+          updateDashboard();
+        } else if (tabId === 'historyPanel') {
+          document.getElementById('tabHistoryBtn').classList.add('active');
+          renderHistory();
+        }
+      }
+
+      // Refresh all views
+      function refreshAll() {
+        populateDropdowns();
+        renderHistory();
+        if (document.getElementById('dashboardPanel').classList.contains('active')) {
+          updateDashboard();
+        }
+      }
+
+      // Seed demo data
+      function seedDemoData() {
+        if (evaluations.length === 0) {
+          const today = new Date();
+          const demoData = [{
+              id: 1001,
+              ticket: 'TKT-101',
+              agent: 'Emma Rodriguez',
+              evaluator: 'Alex Morgan',
+              date: new Date(today.getFullYear(), today.getMonth(), 5).toISOString().slice(0, 10),
+              category: 'CLM',
+              scores: { tech: 0.75, doc: 0.5, comm: 1.0, process: 0.75, resolution: 0.5 },
+              comments: { tech: 'Good diagnostics', doc: 'Could improve KB updates',
+                comm: 'Excellent communication', process: 'Followed protocol',
+                resolution: 'Resolved but with delay' },
+              overall: 70
+            },
+            {
+              id: 1002,
+              ticket: 'TKT-102',
+              agent: 'Liam Chen',
+              evaluator: 'Alex Morgan',
+              date: new Date(today.getFullYear(), today.getMonth(), 10).toISOString().slice(0, 10),
+              category: 'Canvas',
+              scores: { tech: 1.0, doc: 0.75, comm: 0.75, process: 1.0, resolution: 1.0 },
+              comments: { tech: 'Perfect root cause analysis', doc: 'Updated KB',
+                comm: 'Clear explanation', process: 'All steps followed',
+                resolution: 'First contact resolution' },
+              overall: 90
+            },
+            {
+              id: 1003,
+              ticket: 'TKT-103',
+              agent: 'Emma Rodriguez',
+              evaluator: 'Morgan Freeman',
+              date: new Date(today.getFullYear(), today.getMonth() - 1, 15).toISOString().slice(0, 10),
+              category: 'SuSy',
+              scores: { tech: 0.5, doc: 0.5, comm: 0.5, process: 0.5, resolution: 0.5 },
+              comments: { tech: 'Basic troubleshooting only', doc: 'No KB update',
+                comm: 'Technical jargon used', process: 'Partial compliance', resolution: 'Ticket reopened' },
+              overall: 50
+            },
+            {
+              id: 1004,
+              ticket: 'TKT-104',
+              agent: 'Sarah Johnson',
+              evaluator: 'Alex Morgan',
+              date: today.toISOString().slice(0, 10),
+              category: 'Full Fabric',
+              scores: { tech: 0.25, doc: 0.25, comm: 0.5, process: 0.0, resolution: 0.0 },
+              comments: { tech: 'No diagnostics', doc: 'Incomplete', comm: 'Okay',
+              process: 'Escalation missed', resolution: 'Not resolved' },
+              overall: 20
+            }
+          ];
+          evaluations = demoData;
+          localStorage.setItem('qa_evaluations', JSON.stringify(evaluations));
+        }
+      }
+
+      // Initialize
+      function init() {
+        seedDemoData();
+        renderCriteria();
+        populateDropdowns();
+
+        // Tab navigation
+        document.getElementById('tabScoringBtn').addEventListener('click', () => switchTab('scoringPanel'));
+        document.getElementById('tabDashboardBtn').addEventListener('click', () => switchTab('dashboardPanel'));
+        document.getElementById('tabHistoryBtn').addEventListener('click', () => switchTab('historyPanel'));
+
+        // Save button
+        document.getElementById('saveEvaluationBtn').addEventListener('click', saveEvaluation);
+
+        // New Evaluation button
+        document.getElementById('newEvaluationBtn').addEventListener('click', resetForm);
+
+        // Export buttons
+        document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+        document.getElementById('exportExcelSingleBtn').addEventListener('click', exportSingleExcel);
+        document.getElementById('exportExcelAllBtn').addEventListener('click', exportAllExcel);
+
+        // Filter button
+        document.getElementById('applyFiltersBtn').addEventListener('click', updateDashboard);
+
+        // Dashboard agent select change
+        document.getElementById('dashboardAgentSelect').addEventListener('change', updateDashboard);
+
+        // Global functions for history actions
+        window.qaEdit = editEvaluation;
+        window.qaDelete = deleteEvaluation;
+
+        // Initial dashboard update
+        updateDashboard();
+        renderHistory();
+      }
+
+      // Run on load
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
